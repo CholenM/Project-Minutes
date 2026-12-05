@@ -133,9 +133,20 @@ function buildSystemInstruction(style: TemplateStyle, languageContext: string): 
 
 function normalizeGeminiError(error: unknown): Error {
   const msg = error instanceof Error ? error.message : String(error);
-  if (msg.includes("429") || msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("rate limit")) {
+  const lower = msg.toLowerCase();
+  if (msg.includes("429") || lower.includes("quota") || lower.includes("rate limit")) {
     return new Error(
-      "Google AI Studio rate limit reached (429). Wait ~30–60 seconds and try again, or switch to a model with higher quota in Settings."
+      "AI service rate limit reached (429). Wait 30–60 seconds and click Retry."
+    );
+  }
+  if (
+    msg.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("overloaded") ||
+    lower.includes("high demand")
+  ) {
+    return new Error(
+      "AI service is experiencing high demand right now (503). Wait a moment and click Retry."
     );
   }
   return error instanceof Error ? error : new Error(msg);

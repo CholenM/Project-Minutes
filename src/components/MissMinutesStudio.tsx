@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Download, RotateCcw, X } from "lucide-react";
 import { Header } from "./Header";
 import { RecorderPanel, type PipelineStage } from "./RecorderPanel";
 import { MinutesEditor } from "./MinutesEditor";
@@ -18,6 +18,27 @@ import type {
   TemplateStyle,
 } from "@/lib/types";
 
+interface PendingAudio {
+  blob: Blob;
+  durationSeconds: number;
+  title: string;
+  templateStyle: TemplateStyle;
+}
+
+function getAudioExtension(mimeType: string): string {
+  if (mimeType.includes("mp4")) return "m4a";
+  if (mimeType.includes("mpeg")) return "mp3";
+  if (mimeType.includes("wav")) return "wav";
+  return "webm";
+}
+
+function formatDurationBrief(seconds: number): string {
+  if (!seconds) return "";
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+}
+
 export function MissMinutesStudio() {
   // Current meeting metadata inputs
   const [title, setTitle] = useState("");
@@ -26,6 +47,7 @@ export function MissMinutesStudio() {
   // Pipeline & active meeting state
   const [stage, setStage] = useState<PipelineStage>("idle");
   const [pipelineError, setPipelineError] = useState<string | null>(null);
+  const [pendingAudio, setPendingAudio] = useState<PendingAudio | null>(null);
   const [activeMeeting, setActiveMeeting] = useState<MeetingMinutes | null>(null);
 
   // History
@@ -62,27 +84,23 @@ export function MissMinutesStudio() {
   };
 
   /**
-   * Single-call multimodal audio processing: Audio -> Structured Minutes + Transcript
+   * Single-call multimodal audio processing: Audio -> Structured Minutes + Transcript.
+   * Keeps the recorded/uploaded Blob in pendingAudio until processing succeeds so
+   * users can safely retry on 429/503/network errors without losing their meeting.
    */
-  const handleAudioReady = async (blob: Blob, durationSeconds: number) => {
+  const processPendingAudio = async (pending: PendingAudio) => {
     setPipelineError(null);
     setActiveMeeting(null);
     setStage("processing");
 
     try {
       const formData = new FormData();
-      const ext = blob.type.includes("mp4")
-        ? "m4a"
-        : blob.type.includes("mpeg")
-          ? "mp3"
-          : blob.type.includes("wav")
-            ? "wav"
-            : "webm";
+      const ext = getAudioExtension(pending.blob.type);
 
-      formData.append("audio", blob, `meeting.${ext}`);
-      if (title.trim()) formData.append("title", title.trim());
+      formData.append("audio", pending.blob, `meeting.${ext}`);
+      if (pending.title.trim()) formData.append("title", pending.title.trim());
       formData.append("date", new Date().toISOString().slice(0, 10));
-      formData.append("templateStyle", templateStyle);
+      formData.append("templateStyle", pending.templateStyle);
 
       const res = await fetch("/api/process-meeting", {
         method: "POST",
@@ -97,7 +115,8 @@ export function MissMinutesStudio() {
         throw new Error(data.error || "Failed to process meeting audio.");
       }
 
-      commitMeetingResult(data.minutes, durationSeconds);
+      setPendingAudio(null);
+      commitMeetingResult(data.minutes, pending.durationSeconds);
     } catch (err) {
       setPipelineError(
         err instanceof Error ? err.message : "An unexpected error occurred."
@@ -105,6 +124,39 @@ export function MissMinutesStudio() {
     } finally {
       setStage("idle");
     }
+  };
+
+  const handleAudioReady = async (blob: Blob, durationSeconds: number) => {
+    const pending: PendingAudio = {
+      blob,
+      durationSeconds,
+      title: title.trim(),
+      templateStyle,
+    };
+    setPendingAudio(pending);
+    await processPendingAudio(pending);
+  };
+
+  const handleRetryProcessing = async () => {
+    if (!pendingAudio || stage === "processing") return;
+    await processPendingAudio({
+      ...pendingAudio,
+      title: title.trim() || pendingAudio.title,
+      templateStyle,
+    });
+  };
+
+  const handleDownloadPendingAudio = () => {
+    if (!pendingAudio) return;
+    const ext = getAudioExtension(pendingAudio.blob.type);
+    const url = URL.createObjectURL(pendingAudio.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `meeting-recording-${new Date().toISOString().slice(0, 10)}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const formatFromText = async (rawTranscript: string, existingId?: string) => {
@@ -164,12 +216,61 @@ export function MissMinutesStudio() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {pipelineError && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-            <div>
-              <strong className="font-semibold">Pipeline Error: </strong>
-              {pipelineError}
+          <div className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3.5 text-xs text-red-200">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <div>
+                  <div>
+                    <strong className="font-semibold">Processing Failed: </strong>
+                    {pipelineError}
+                  </div>
+                  {pendingAudio && (
+                    <p className="mt-1 text-[11px] text-red-200/80">
+                      Your recording is safe
+                      {pendingAudio.durationSeconds > 0
+                        ? ` (${formatDurationBrief(pendingAudio.durationSeconds)})`
+                        : ""}{" "}
+                      — you can retry processing or download a backup copy.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPipelineError(null);
+                  setPendingAudio(null);
+                }}
+                title="Dismiss"
+                className="rounded p-1 text-red-300/70 transition hover:bg-red-500/20 hover:text-red-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
+
+            {pendingAudio && stage === "idle" && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 pl-6">
+                <button
+                  type="button"
+                  onClick={handleRetryProcessing}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Retry Processing
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadPendingAudio}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/30 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
+                >
+                  <Download className="h-3.5 w-3.5 text-amber-400" />
+                  Download Audio Backup
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -187,6 +288,7 @@ export function MissMinutesStudio() {
                 if (next === "recording" && stage === "idle") {
                   setActiveMeeting(null);
                   setPipelineError(null);
+                  setPendingAudio(null);
                 }
                 setStage(next);
               }}
