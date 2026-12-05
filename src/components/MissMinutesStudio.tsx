@@ -71,9 +71,13 @@ export function MissMinutesStudio() {
     };
 
     setActiveMeeting(completed);
-    setTitle(completed.title);
     saveLocalMeeting(completed);
     setMeetings((prev) => [completed, ...prev.filter((m) => m.id !== completed.id)]);
+
+    if (!existingId) {
+      setTitle("");
+      setTemplateStyle("standard");
+    }
   };
 
   /**
@@ -81,6 +85,7 @@ export function MissMinutesStudio() {
    */
   const handleAudioReady = async (blob: Blob, durationSeconds: number) => {
     setPipelineError(null);
+    setActiveMeeting(null);
     setStage("processing");
 
     try {
@@ -132,10 +137,10 @@ export function MissMinutesStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rawTranscript,
-          title: title.trim() || undefined,
+          title: activeMeeting?.title || undefined,
           date: activeMeeting?.date || new Date().toISOString().slice(0, 10),
           attendees: activeMeeting?.attendees || [],
-          templateStyle,
+          templateStyle: activeMeeting?.templateStyle || "standard",
           languageHint: languageHint.trim() || undefined,
           formatterModel: model,
         }),
@@ -202,7 +207,13 @@ export function MissMinutesStudio() {
               stage={stage}
               model={model}
               onAudioReady={handleAudioReady}
-              onRecordingStateChange={(next) => setStage(next)}
+              onRecordingStateChange={(next) => {
+                if (next === "recording" && stage === "idle") {
+                  setActiveMeeting(null);
+                  setPipelineError(null);
+                }
+                setStage(next);
+              }}
             />
 
             {activeMeeting && (
@@ -229,14 +240,6 @@ export function MissMinutesStudio() {
               activeId={activeMeeting?.id || null}
               onSelect={(m) => {
                 setActiveMeeting(m);
-                setTitle(m.title);
-                setTemplateStyle(
-                  m.templateStyle === "brief" ||
-                    m.templateStyle === "standard" ||
-                    m.templateStyle === "detailed"
-                    ? m.templateStyle
-                    : "standard"
-                );
               }}
               onDelete={handleDeleteMeeting}
             />
