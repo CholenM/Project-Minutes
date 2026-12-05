@@ -1,12 +1,21 @@
 "use client";
 
-import { X, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Sparkles,
+  AlertTriangle,
+  Cloud,
+  CloudOff,
+} from "lucide-react";
 import type { AppConfigStatus } from "@/lib/types";
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   config: AppConfigStatus | null;
+  isDriveConnected: boolean;
   model: string;
   onModelChange: (val: string) => void;
   languageHint: string;
@@ -17,6 +26,7 @@ export function SettingsModal({
   open,
   onClose,
   config,
+  isDriveConnected,
   model,
   onModelChange,
   languageHint,
@@ -28,9 +38,7 @@ export function SettingsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">
-            AI Model &amp; Integration Status
-          </h3>
+          <h3 className="text-base font-bold text-white">Settings</h3>
           <button
             type="button"
             onClick={onClose}
@@ -41,6 +49,44 @@ export function SettingsModal({
         </div>
 
         <div className="space-y-4">
+          {config && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  config.geminiConfigured
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                    : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                }`}
+                title={
+                  config.geminiConfigured
+                    ? "Google AI Studio API key is configured"
+                    : "Add GEMINI_API_KEY in .env.local"
+                }
+              >
+                {config.geminiConfigured ? (
+                  <Sparkles className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                )}
+                {config.geminiConfigured ? "AI Studio Ready" : "AI Key Missing"}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  isDriveConnected
+                    ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
+                    : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                }`}
+              >
+                {isDriveConnected ? (
+                  <Cloud className="h-3.5 w-3.5" />
+                ) : (
+                  <CloudOff className="h-3.5 w-3.5" />
+                )}
+                {isDriveConnected ? "Drive Connected" : "Local Storage"}
+              </span>
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-300">
               Gemini Multimodal Model ID (Audio → Minutes in 1 Call)

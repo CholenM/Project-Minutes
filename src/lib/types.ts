@@ -1,4 +1,4 @@
-export type TemplateStyle = "standard" | "executive" | "standup" | "board";
+export type TemplateStyle = "brief" | "standard" | "detailed";
 
 export interface ActionItem {
   task: string;

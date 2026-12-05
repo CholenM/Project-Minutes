@@ -60,7 +60,6 @@ export function ExportShareBar({
   onMeetingSaved,
 }: ExportShareBarProps) {
   const { data: session } = useSession();
-  const [includeTranscript, setIncludeTranscript] = useState(true);
   const [makePublicLink, setMakePublicLink] = useState(true);
   const [isSavingDrive, setIsSavingDrive] = useState(false);
   const [driveStatus, setDriveStatus] = useState<string | null>(null);
@@ -75,7 +74,7 @@ export function ExportShareBar({
   const [isSendingMeta, setIsSendingMeta] = useState(false);
 
   const handleDownloadPdf = () => {
-    downloadMeetingPdf(meeting, { includeTranscript });
+    downloadMeetingPdf(meeting);
   };
 
   const handleSaveToDrive = async (
@@ -85,9 +84,7 @@ export function ExportShareBar({
     setDriveStatus(null);
     setIsSavingDrive(true);
     try {
-      const pdfBase64 = await generateMeetingPdfBase64(meeting, {
-        includeTranscript,
-      });
+      const pdfBase64 = await generateMeetingPdfBase64(meeting);
 
       const res = await fetch("/api/drive/meetings", {
         method: "POST",
@@ -124,7 +121,7 @@ export function ExportShareBar({
   const handleNativeSharePdf = async () => {
     setShareFeedback(null);
     try {
-      const blob = generateMeetingPdfBlob(meeting, { includeTranscript });
+      const blob = generateMeetingPdfBlob(meeting);
       const file = new File([blob], getMeetingPdfFileName(meeting), {
         type: "application/pdf",
       });
@@ -137,7 +134,7 @@ export function ExportShareBar({
         });
         setShareFeedback("Shared PDF via system share sheet!");
       } else {
-        downloadMeetingPdf(meeting, { includeTranscript });
+        downloadMeetingPdf(meeting);
         await navigator.clipboard.writeText(buildMessengerTextSummary(meeting));
         setShareFeedback(
           "Your browser doesn't support direct file sharing — PDF downloaded and summary copied so you can drop it into Messenger."
@@ -227,18 +224,8 @@ export function ExportShareBar({
   return (
     <section className="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 shadow-xl sm:p-5">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
-          <label className="inline-flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={includeTranscript}
-              onChange={(e) => setIncludeTranscript(e.target.checked)}
-              className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-amber-500"
-            />
-            <span>Include cleaned transcript in PDF</span>
-          </label>
-
-          {session?.accessToken && (
+        {session?.accessToken && (
+          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
             <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
@@ -248,8 +235,8 @@ export function ExportShareBar({
               />
               <span>Shareable Drive link (for Messenger)</span>
             </label>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button

@@ -35,8 +35,6 @@ export function MissMinutesStudio() {
 
   // Current meeting metadata inputs
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [attendeesText, setAttendeesText] = useState("");
   const [templateStyle, setTemplateStyle] = useState<TemplateStyle>("standard");
 
   // Pipeline & active meeting state
@@ -92,12 +90,6 @@ export function MissMinutesStudio() {
     }
   }, [session?.accessToken, refreshDriveMeetings]);
 
-  const parseAttendees = () =>
-    attendeesText
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
   const commitMeetingResult = (
     payload: ProcessMeetingResponse["minutes"],
     durationSeconds: number,
@@ -138,8 +130,7 @@ export function MissMinutesStudio() {
 
       formData.append("audio", blob, `meeting.${ext}`);
       if (title.trim()) formData.append("title", title.trim());
-      formData.append("date", date);
-      if (attendeesText.trim()) formData.append("attendees", attendeesText.trim());
+      formData.append("date", new Date().toISOString().slice(0, 10));
       formData.append("templateStyle", templateStyle);
       if (languageHint.trim()) formData.append("languageHint", languageHint.trim());
       if (model.trim()) formData.append("model", model.trim());
@@ -177,8 +168,8 @@ export function MissMinutesStudio() {
         body: JSON.stringify({
           rawTranscript,
           title: title.trim() || undefined,
-          date,
-          attendees: parseAttendees(),
+          date: activeMeeting?.date || new Date().toISOString().slice(0, 10),
+          attendees: activeMeeting?.attendees || [],
           templateStyle,
           languageHint: languageHint.trim() || undefined,
           formatterModel: model,
@@ -260,18 +251,11 @@ export function MissMinutesStudio() {
             <RecorderPanel
               title={title}
               onTitleChange={setTitle}
-              date={date}
-              onDateChange={setDate}
-              attendeesText={attendeesText}
-              onAttendeesTextChange={setAttendeesText}
               templateStyle={templateStyle}
               onTemplateStyleChange={setTemplateStyle}
-              languageHint={languageHint}
-              onLanguageHintChange={setLanguageHint}
               stage={stage}
               model={model}
               onAudioReady={handleAudioReady}
-              onTranscriptSubmit={(text) => formatFromText(text)}
               onRecordingStateChange={(next) => setStage(next)}
             />
 
@@ -306,9 +290,13 @@ export function MissMinutesStudio() {
               onSelect={(m) => {
                 setActiveMeeting(m);
                 setTitle(m.title);
-                setDate(m.date);
-                setAttendeesText(m.attendees.join(", "));
-                setTemplateStyle(m.templateStyle);
+                setTemplateStyle(
+                  m.templateStyle === "brief" ||
+                    m.templateStyle === "standard" ||
+                    m.templateStyle === "detailed"
+                    ? m.templateStyle
+                    : "standard"
+                );
               }}
               onDelete={handleDeleteMeeting}
               onRefreshDrive={refreshDriveMeetings}
@@ -321,6 +309,7 @@ export function MissMinutesStudio() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         config={config}
+        isDriveConnected={Boolean(session?.accessToken)}
         model={model}
         onModelChange={setModel}
         languageHint={languageHint}

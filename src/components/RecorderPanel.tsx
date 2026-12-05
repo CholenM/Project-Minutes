@@ -7,7 +7,6 @@ import {
   Pause,
   Play,
   Upload,
-  FileText,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -18,18 +17,11 @@ export type PipelineStage = "idle" | "recording" | "paused" | "processing";
 interface RecorderPanelProps {
   title: string;
   onTitleChange: (value: string) => void;
-  date: string;
-  onDateChange: (value: string) => void;
-  attendeesText: string;
-  onAttendeesTextChange: (value: string) => void;
   templateStyle: TemplateStyle;
   onTemplateStyleChange: (value: TemplateStyle) => void;
-  languageHint: string;
-  onLanguageHintChange: (value: string) => void;
   stage: PipelineStage;
   model: string;
   onAudioReady: (blob: Blob, durationSeconds: number) => void;
-  onTranscriptSubmit: (rawTranscript: string) => void;
   onRecordingStateChange: (state: "idle" | "recording" | "paused") => void;
 }
 
@@ -45,24 +37,15 @@ function formatTimer(seconds: number): string {
 export function RecorderPanel({
   title,
   onTitleChange,
-  date,
-  onDateChange,
-  attendeesText,
-  onAttendeesTextChange,
   templateStyle,
   onTemplateStyleChange,
-  languageHint,
-  onLanguageHintChange,
   stage,
   model,
   onAudioReady,
-  onTranscriptSubmit,
   onRecordingStateChange,
 }: RecorderPanelProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
-  const [showPasteMode, setShowPasteMode] = useState(false);
-  const [pastedTranscript, setPastedTranscript] = useState("");
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -255,10 +238,10 @@ export function RecorderPanel({
   return (
     <section className="rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-5 shadow-xl sm:p-6">
       {/* Meeting Metadata Inputs */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <label className="mb-1 block text-xs font-medium text-zinc-400">
-            Meeting Title <span className="text-zinc-600">(optional — AI can infer)</span>
+            Meeting Title <span className="text-zinc-600">(optional)</span>
           </label>
           <input
             type="text"
@@ -272,19 +255,6 @@ export function RecorderPanel({
 
         <div>
           <label className="mb-1 block text-xs font-medium text-zinc-400">
-            Date
-          </label>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => onDateChange(e.target.value)}
-            disabled={isBusy}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-400">
             Minutes Style
           </label>
           <select
@@ -293,60 +263,10 @@ export function RecorderPanel({
             disabled={isBusy}
             className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500/60 focus:outline-none"
           >
-            <option value="standard">Standard Corporate</option>
-            <option value="executive">Executive Brief</option>
-            <option value="standup">Agile Standup</option>
-            <option value="board">Formal Board Minutes</option>
+            <option value="brief">Brief</option>
+            <option value="standard">Standard</option>
+            <option value="detailed">Detailed / Exact</option>
           </select>
-        </div>
-
-        <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-zinc-400">
-            Spoken Languages / Code-Switching
-          </label>
-          <select
-            value={languageHint}
-            onChange={(e) => onLanguageHintChange(e.target.value)}
-            disabled={isBusy}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-          >
-            <option value="English, Tagalog (Filipino), and Bisaya (Cebuano) — speakers frequently code-switch mid-sentence">
-              English + Tagalog + Bisaya (Code-Switch)
-            </option>
-            <option value="English and Tagalog (Taglish) — speakers frequently code-switch mid-sentence">
-              English + Tagalog (Taglish)
-            </option>
-            <option value="English and Bisaya (Cebuano / Bislish) — speakers frequently code-switch mid-sentence">
-              English + Bisaya (Bislish)
-            </option>
-            <option value="English only">English Only</option>
-            <option value="Auto-detect all spoken languages and preserve code-switching accurately">
-              Auto-Detect All Languages
-            </option>
-            {![
-              "English, Tagalog (Filipino), and Bisaya (Cebuano) — speakers frequently code-switch mid-sentence",
-              "English and Tagalog (Taglish) — speakers frequently code-switch mid-sentence",
-              "English and Bisaya (Cebuano / Bislish) — speakers frequently code-switch mid-sentence",
-              "English only",
-              "Auto-detect all spoken languages and preserve code-switching accurately",
-            ].includes(languageHint) && (
-              <option value={languageHint}>Custom: {languageHint}</option>
-            )}
-          </select>
-        </div>
-
-        <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-zinc-400">
-            Attendees <span className="text-zinc-600">(comma-separated, optional)</span>
-          </label>
-          <input
-            type="text"
-            value={attendeesText}
-            onChange={(e) => onAttendeesTextChange(e.target.value)}
-            disabled={isBusy}
-            placeholder="e.g., John, Maria, Alex"
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
-          />
         </div>
       </div>
 
@@ -366,12 +286,6 @@ export function RecorderPanel({
                 <h2 className="text-base font-semibold text-white">
                   Ready to capture your meeting
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  Click <strong className="text-amber-300">Start</strong> to record (or upload audio).
-                  When you click <strong className="text-amber-300">End</strong>,{" "}
-                  <code className="text-zinc-300">{model}</code> listens to the audio and
-                  generates formatted minutes in <strong>one single API call</strong>.
-                </p>
               </div>
             </div>
 
@@ -386,15 +300,6 @@ export function RecorderPanel({
                   className="hidden"
                 />
               </label>
-
-              <button
-                type="button"
-                onClick={() => setShowPasteMode((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
-              >
-                <FileText className="h-3.5 w-3.5 text-sky-400" />
-                <span>Paste Transcript</span>
-              </button>
             </div>
           </div>
         )}
@@ -471,43 +376,6 @@ export function RecorderPanel({
           </div>
         )}
       </div>
-
-      {/* Paste Raw Transcript Drawer */}
-      {showPasteMode && stage === "idle" && (
-        <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-            Paste a raw transcript to run Stage 2 (Gemini Formatter) directly:
-          </label>
-          <textarea
-            rows={5}
-            value={pastedTranscript}
-            onChange={(e) => setPastedTranscript(e.target.value)}
-            placeholder="Paste raw speech-to-text transcript here..."
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
-          />
-          <div className="mt-2.5 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPasteMode(false)}
-              className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!pastedTranscript.trim()}
-              onClick={() => {
-                onTranscriptSubmit(pastedTranscript.trim());
-                setShowPasteMode(false);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-45"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Format Minutes
-            </button>
-          </div>
-        </div>
-      )}
 
       {micError && (
         <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">

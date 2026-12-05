@@ -3,13 +3,9 @@
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
   Clock,
-  Cloud,
-  CloudOff,
   LogIn,
   LogOut,
   Settings,
-  Sparkles,
-  AlertTriangle,
 } from "lucide-react";
 import type { AppConfigStatus } from "@/lib/types";
 
@@ -44,52 +40,13 @@ export function Header({ config, onOpenSettings }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {config && (
-            <div className="hidden items-center gap-2 md:flex">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  config.geminiConfigured
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                }`}
-                title={
-                  config.geminiConfigured
-                    ? "Google AI Studio API key is configured"
-                    : "Add GEMINI_API_KEY in .env.local"
-                }
-              >
-                {config.geminiConfigured ? (
-                  <Sparkles className="h-3.5 w-3.5" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                )}
-                {config.geminiConfigured ? "AI Studio Ready" : "AI Key Missing"}
-              </span>
-
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  session?.accessToken
-                    ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
-                    : "border-zinc-700 bg-zinc-900 text-zinc-400"
-                }`}
-              >
-                {session?.accessToken ? (
-                  <Cloud className="h-3.5 w-3.5" />
-                ) : (
-                  <CloudOff className="h-3.5 w-3.5" />
-                )}
-                {session?.accessToken ? "Drive Connected" : "Local Storage"}
-              </span>
-            </div>
-          )}
-
           <button
             type="button"
             onClick={onOpenSettings}
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
           >
             <Settings className="h-4 w-4 text-zinc-400" />
-            <span className="hidden sm:inline">Models &amp; Setup</span>
+            <span className="hidden sm:inline">Settings</span>
           </button>
 
           {status === "authenticated" && session?.user ? (

@@ -23,15 +23,20 @@ export function getGeminiClient(): GoogleGenAI {
 }
 
 const TEMPLATE_GUIDANCE: Record<TemplateStyle, string> = {
+  brief:
+    "Short, scannable summary focused only on key takeaways, decisions, and action items. Keep discussion points concise and omit minor back-and-forth.",
   standard:
-    "Balanced, clear corporate meeting minutes suitable for team syncs and project meetings.",
-  executive:
-    "Concise, high-signal executive brief emphasizing outcomes, risks, strategic decisions, and owners.",
-  standup:
-    "Tight agile standup format capturing progress, current priorities, blockers, and immediate next steps.",
-  board:
-    "Formal board/committee minutes style with clear motions, resolutions, decisions, and governance-ready wording.",
+    "Balanced, clear everyday meeting notes covering the summary, main discussion topics, decisions, and action items.",
+  detailed:
+    "Thorough, exact record of the meeting. Preserve specific details, numbers, dates, reasoning, nuances, and key quotes without over-summarizing.",
 };
+
+function normalizeTemplateStyle(style?: string): TemplateStyle {
+  if (style === "brief" || style === "standard" || style === "detailed") {
+    return style;
+  }
+  return "standard";
+}
 
 export interface FormattedMinutesPayload {
   title: string;
@@ -130,7 +135,7 @@ function normalizeGeminiError(error: unknown): Error {
   const msg = error instanceof Error ? error.message : String(error);
   if (msg.includes("429") || msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("rate limit")) {
     return new Error(
-      "Google AI Studio rate limit reached (429). Wait ~30–60 seconds and try again, or switch to a model with higher quota in Models & Setup."
+      "Google AI Studio rate limit reached (429). Wait ~30–60 seconds and try again, or switch to a model with higher quota in Settings."
     );
   }
   return error instanceof Error ? error : new Error(msg);
@@ -152,7 +157,7 @@ export async function processAudioToMinutes(params: {
 }): Promise<{ data: FormattedMinutesPayload; model: string }> {
   const ai = getGeminiClient();
   const model = params.modelOverride?.trim() || getDefaultModel();
-  const style: TemplateStyle = params.templateStyle || "standard";
+  const style: TemplateStyle = normalizeTemplateStyle(params.templateStyle);
   const languageContext = params.languageHint?.trim() || DEFAULT_LANGUAGE_HINT;
   const mimeType = params.mimeType || "audio/webm";
 
@@ -271,7 +276,7 @@ export async function formatMeetingMinutes(params: {
 }): Promise<{ data: FormattedMinutesPayload; model: string }> {
   const ai = getGeminiClient();
   const model = params.modelOverride?.trim() || getDefaultModel();
-  const style: TemplateStyle = params.templateStyle || "standard";
+  const style: TemplateStyle = normalizeTemplateStyle(params.templateStyle);
   const languageContext = params.languageHint?.trim() || DEFAULT_LANGUAGE_HINT;
 
   const systemInstruction = buildSystemInstruction(style, languageContext);
