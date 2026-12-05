@@ -7,29 +7,18 @@ import { RecorderPanel, type PipelineStage } from "./RecorderPanel";
 import { MinutesEditor } from "./MinutesEditor";
 import { ExportShareBar } from "./ExportShareBar";
 import { MeetingHistory } from "./MeetingHistory";
-import { SettingsModal } from "./SettingsModal";
 import {
   deleteLocalMeeting,
   loadLocalMeetings,
   saveLocalMeeting,
 } from "@/lib/local-storage";
 import type {
-  AppConfigStatus,
   MeetingMinutes,
   ProcessMeetingResponse,
   TemplateStyle,
 } from "@/lib/types";
 
 export function MissMinutesStudio() {
-  const [config, setConfig] = useState<AppConfigStatus | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
-  // Single multimodal model override (default populated from /api/config)
-  const [model, setModel] = useState("gemini-2.5-flash-lite");
-  const [languageHint, setLanguageHint] = useState(
-    "English, Tagalog (Filipino), and Bisaya (Cebuano) — speakers frequently code-switch mid-sentence"
-  );
-
   // Current meeting metadata inputs
   const [title, setTitle] = useState("");
   const [templateStyle, setTemplateStyle] = useState<TemplateStyle>("standard");
@@ -42,17 +31,9 @@ export function MissMinutesStudio() {
   // History
   const [meetings, setMeetings] = useState<MeetingMinutes[]>([]);
 
-  // Load server config & local meetings on mount
+  // Load local meetings on mount
   useEffect(() => {
     setMeetings(loadLocalMeetings());
-
-    fetch("/api/config")
-      .then((r) => r.json())
-      .then((data: AppConfigStatus) => {
-        setConfig(data);
-        setModel(data.defaultModel);
-      })
-      .catch(() => {});
   }, []);
 
   const commitMeetingResult = (
@@ -102,8 +83,6 @@ export function MissMinutesStudio() {
       if (title.trim()) formData.append("title", title.trim());
       formData.append("date", new Date().toISOString().slice(0, 10));
       formData.append("templateStyle", templateStyle);
-      if (languageHint.trim()) formData.append("languageHint", languageHint.trim());
-      if (model.trim()) formData.append("model", model.trim());
 
       const res = await fetch("/api/process-meeting", {
         method: "POST",
@@ -141,8 +120,6 @@ export function MissMinutesStudio() {
           date: activeMeeting?.date || new Date().toISOString().slice(0, 10),
           attendees: activeMeeting?.attendees || [],
           templateStyle: activeMeeting?.templateStyle || "standard",
-          languageHint: languageHint.trim() || undefined,
-          formatterModel: model,
         }),
       });
 
@@ -183,7 +160,7 @@ export function MissMinutesStudio() {
 
   return (
     <div className="min-h-screen bg-[#0c0c0f]">
-      <Header onOpenSettings={() => setSettingsOpen(true)} />
+      <Header />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {pipelineError && (
@@ -205,7 +182,6 @@ export function MissMinutesStudio() {
               templateStyle={templateStyle}
               onTemplateStyleChange={setTemplateStyle}
               stage={stage}
-              model={model}
               onAudioReady={handleAudioReady}
               onRecordingStateChange={(next) => {
                 if (next === "recording" && stage === "idle") {
@@ -246,16 +222,6 @@ export function MissMinutesStudio() {
           </div>
         </div>
       </main>
-
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        config={config}
-        model={model}
-        onModelChange={setModel}
-        languageHint={languageHint}
-        onLanguageHintChange={setLanguageHint}
-      />
     </div>
   );
 }

@@ -8,7 +8,6 @@ import {
   Play,
   Upload,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import type { TemplateStyle } from "@/lib/types";
 
@@ -20,7 +19,6 @@ interface RecorderPanelProps {
   templateStyle: TemplateStyle;
   onTemplateStyleChange: (value: TemplateStyle) => void;
   stage: PipelineStage;
-  model: string;
   onAudioReady: (blob: Blob, durationSeconds: number) => void;
   onRecordingStateChange: (state: "idle" | "recording" | "paused") => void;
 }
@@ -40,7 +38,6 @@ export function RecorderPanel({
   templateStyle,
   onTemplateStyleChange,
   stage,
-  model,
   onAudioReady,
   onRecordingStateChange,
 }: RecorderPanelProps) {
@@ -361,18 +358,11 @@ export function RecorderPanel({
         )}
 
         {isBusy && (
-          <div className="space-y-3 py-2">
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-              <span className="text-sm font-semibold text-white">
-                Listening to audio &amp; generating structured minutes in a single Gemini call...
-              </span>
-            </div>
-
-            <div className="inline-flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Single-Model Processing: {model} (1 API request)</span>
-            </div>
+          <div className="flex items-center gap-3 py-2">
+            <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
+            <span className="text-sm font-semibold text-white">
+              Listening to audio &amp; generating structured minutes...
+            </span>
           </div>
         )}
       </div>

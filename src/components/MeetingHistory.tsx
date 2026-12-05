@@ -67,7 +67,8 @@ export function MeetingHistory({
                       onDelete(item);
                     }}
                     title="Delete meeting"
-                    className="rounded p-1 text-zinc-500 opacity-0 transition hover:bg-zinc-800 hover:text-red-400 group-hover:opacity-100"
+                    aria-label={`Delete ${item.title}`}
+                    className="shrink-0 rounded-lg border border-zinc-800 bg-zinc-900/80 p-1.5 text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
