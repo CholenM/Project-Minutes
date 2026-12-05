@@ -1,0 +1,130 @@
+"use client";
+
+import { X, CheckCircle2, AlertCircle } from "lucide-react";
+import type { AppConfigStatus } from "@/lib/types";
+
+interface SettingsModalProps {
+  open: boolean;
+  onClose: () => void;
+  config: AppConfigStatus | null;
+  model: string;
+  onModelChange: (val: string) => void;
+  languageHint: string;
+  onLanguageHintChange: (val: string) => void;
+}
+
+export function SettingsModal({
+  open,
+  onClose,
+  config,
+  model,
+  onModelChange,
+  languageHint,
+  onLanguageHintChange,
+}: SettingsModalProps) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-base font-bold text-white">
+            AI Model &amp; Integration Status
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-900 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-300">
+              Gemini Multimodal Model ID (Audio → Minutes in 1 Call)
+            </label>
+            <input
+              type="text"
+              value={model}
+              onChange={(e) => onModelChange(e.target.value)}
+              placeholder="e.g., gemini-3.5-flash-lite or gemini-3.5-flash"
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-zinc-500">
+              Overrides <code>GEMINI_MODEL</code> for this session. Processes both
+              audio understanding and minutes formatting in a single API call.
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-300">
+              Spoken Language / Code-Switching Hint
+            </label>
+            <input
+              type="text"
+              value={languageHint}
+              onChange={(e) => onLanguageHintChange(e.target.value)}
+              placeholder="e.g., English, Tagalog (Filipino), and Bisaya (Cebuano)"
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+            />
+          </div>
+
+          {config && (
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 text-xs">
+              <div className="mb-2 font-semibold text-zinc-200">
+                Server Configuration Checklist
+              </div>
+              <ul className="space-y-1.5">
+                <li className="flex items-center gap-2">
+                  {config.geminiConfigured ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-amber-400" />
+                  )}
+                  <span className="text-zinc-300">
+                    Google AI Studio (<code>GEMINI_API_KEY</code>)
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  {config.googleDriveConfigured ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-zinc-500" />
+                  )}
+                  <span className="text-zinc-300">
+                    Google Drive OAuth (Folder: <code>{config.driveFolderName}</code>)
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  {config.metaSendApiConfigured ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-zinc-500" />
+                  )}
+                  <span className="text-zinc-300">
+                    Optional Meta Page Send API (<code>META_PAGE_ACCESS_TOKEN</code>)
+                  </span>
+                </li>
+              </ul>
+              <p className="mt-2.5 text-[11px] text-zinc-500">
+                See the <code>docs/</code> folder in this repository for step-by-step setup guides.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
