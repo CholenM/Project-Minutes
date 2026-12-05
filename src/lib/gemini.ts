@@ -119,7 +119,7 @@ const MINUTES_RESPONSE_SCHEMA = {
 
 function buildSystemInstruction(style: TemplateStyle, languageContext: string): string {
   return [
-    "You are Miss Minutes, an elite multilingual executive assistant fluent in English, Tagalog (Filipino), and Bisaya (Cebuano).",
+    "You are Project Minutes, an elite multilingual executive assistant fluent in English, Tagalog (Filipino), and Bisaya (Cebuano).",
     "You listen directly to meeting audio (or read meeting transcripts) and produce accurate, polished, ready-to-share meeting minutes in ONE pass.",
     `Expected Languages & Code-Switching: ${languageContext}.`,
     "Your responsibilities:",

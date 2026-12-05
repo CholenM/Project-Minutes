@@ -6,8 +6,7 @@ import {
   AlertCircle,
   Sparkles,
   AlertTriangle,
-  Cloud,
-  CloudOff,
+  HardDrive,
 } from "lucide-react";
 import type { AppConfigStatus } from "@/lib/types";
 
@@ -15,7 +14,6 @@ interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   config: AppConfigStatus | null;
-  isDriveConnected: boolean;
   model: string;
   onModelChange: (val: string) => void;
   languageHint: string;
@@ -26,7 +24,6 @@ export function SettingsModal({
   open,
   onClose,
   config,
-  isDriveConnected,
   model,
   onModelChange,
   languageHint,
@@ -71,22 +68,13 @@ export function SettingsModal({
                 {config.geminiConfigured ? "AI Studio Ready" : "AI Key Missing"}
               </span>
 
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  isDriveConnected
-                    ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
-                    : "border-zinc-700 bg-zinc-900 text-zinc-400"
-                }`}
-              >
-                {isDriveConnected ? (
-                  <Cloud className="h-3.5 w-3.5" />
-                ) : (
-                  <CloudOff className="h-3.5 w-3.5" />
-                )}
-                {isDriveConnected ? "Drive Connected" : "Local Storage"}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-400">
+                <HardDrive className="h-3.5 w-3.5" />
+                Local Storage
               </span>
             </div>
           )}
+
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-300">
               Gemini Multimodal Model ID (Audio → Minutes in 1 Call)
@@ -95,7 +83,7 @@ export function SettingsModal({
               type="text"
               value={model}
               onChange={(e) => onModelChange(e.target.value)}
-              placeholder="e.g., gemini-3.5-flash-lite or gemini-3.5-flash"
+              placeholder="e.g., gemini-2.5-flash-lite or gemini-2.5-flash"
               className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
             />
             <p className="mt-1 text-[11px] text-zinc-500">
@@ -120,7 +108,7 @@ export function SettingsModal({
           {config && (
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 text-xs">
               <div className="mb-2 font-semibold text-zinc-200">
-                Server Configuration Checklist
+                Server Configuration
               </div>
               <ul className="space-y-1.5">
                 <li className="flex items-center gap-2">
@@ -133,30 +121,7 @@ export function SettingsModal({
                     Google AI Studio (<code>GEMINI_API_KEY</code>)
                   </span>
                 </li>
-                <li className="flex items-center gap-2">
-                  {config.googleDriveConfigured ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 text-zinc-500" />
-                  )}
-                  <span className="text-zinc-300">
-                    Google Drive OAuth (Folder: <code>{config.driveFolderName}</code>)
-                  </span>
-                </li>
-                <li className="flex items-center gap-2">
-                  {config.metaSendApiConfigured ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 text-zinc-500" />
-                  )}
-                  <span className="text-zinc-300">
-                    Optional Meta Page Send API (<code>META_PAGE_ACCESS_TOKEN</code>)
-                  </span>
-                </li>
               </ul>
-              <p className="mt-2.5 text-[11px] text-zinc-500">
-                See the <code>docs/</code> folder in this repository for step-by-step setup guides.
-              </p>
             </div>
           )}
         </div>

@@ -3,9 +3,9 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "Miss Minutes — Automated Meeting Minutes",
+  title: "Project Minutes — Automated Meeting Minutes",
   description:
-    "Record meetings, transcribe with Google AI Studio STT, format with Gemini LLM, export to PDF, save to Google Drive, and share to Messenger.",
+    "Record or upload meetings, generate structured meeting minutes with Gemini AI, and export clean PDFs.",
 };
 
 export default function RootLayout({

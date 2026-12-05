@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Header } from "./Header";
 import { RecorderPanel, type PipelineStage } from "./RecorderPanel";
@@ -22,13 +21,11 @@ import type {
 } from "@/lib/types";
 
 export function MissMinutesStudio() {
-  const { data: session } = useSession();
-
   const [config, setConfig] = useState<AppConfigStatus | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Single multimodal model override (default populated from /api/config)
-  const [model, setModel] = useState("gemini-3.5-flash-lite");
+  const [model, setModel] = useState("gemini-2.5-flash-lite");
   const [languageHint, setLanguageHint] = useState(
     "English, Tagalog (Filipino), and Bisaya (Cebuano) — speakers frequently code-switch mid-sentence"
   );
@@ -44,7 +41,6 @@ export function MissMinutesStudio() {
 
   // History
   const [meetings, setMeetings] = useState<MeetingMinutes[]>([]);
-  const [isLoadingDrive, setIsLoadingDrive] = useState(false);
 
   // Load server config & local meetings on mount
   useEffect(() => {
@@ -58,37 +54,6 @@ export function MissMinutesStudio() {
       })
       .catch(() => {});
   }, []);
-
-  const refreshDriveMeetings = useCallback(async () => {
-    if (!session?.accessToken) return;
-    setIsLoadingDrive(true);
-    try {
-      const res = await fetch("/api/drive/meetings");
-      if (!res.ok) return;
-      const data = (await res.json()) as { meetings?: MeetingMinutes[] };
-      const driveList = data.meetings || [];
-      const localList = loadLocalMeetings();
-
-      const map = new Map<string, MeetingMinutes>();
-      for (const m of localList) map.set(m.id, m);
-      for (const m of driveList) map.set(m.id, m);
-
-      const merged = Array.from(map.values()).sort(
-        (a, b) =>
-          new Date(b.updatedAt || b.createdAt).getTime() -
-          new Date(a.updatedAt || a.createdAt).getTime()
-      );
-      setMeetings(merged);
-    } finally {
-      setIsLoadingDrive(false);
-    }
-  }, [session?.accessToken]);
-
-  useEffect(() => {
-    if (session?.accessToken) {
-      refreshDriveMeetings();
-    }
-  }, [session?.accessToken, refreshDriveMeetings]);
 
   const commitMeetingResult = (
     payload: ProcessMeetingResponse["minutes"],
@@ -203,36 +168,17 @@ export function MissMinutesStudio() {
     setMeetings((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
   };
 
-  const handleMeetingSavedToDrive = (updated: MeetingMinutes) => {
-    setActiveMeeting(updated);
-    saveLocalMeeting(updated);
-    setMeetings((prev) => {
-      const exists = prev.some((m) => m.id === updated.id);
-      return exists
-        ? prev.map((m) => (m.id === updated.id ? updated : m))
-        : [updated, ...prev];
-    });
-  };
-
-  const handleDeleteMeeting = async (meeting: MeetingMinutes) => {
+  const handleDeleteMeeting = (meeting: MeetingMinutes) => {
     deleteLocalMeeting(meeting.id);
     setMeetings((prev) => prev.filter((m) => m.id !== meeting.id));
     if (activeMeeting?.id === meeting.id) {
       setActiveMeeting(null);
     }
-    if (meeting.driveJsonFileId && session?.accessToken) {
-      const params = new URLSearchParams();
-      if (meeting.driveJsonFileId) params.set("jsonFileId", meeting.driveJsonFileId);
-      if (meeting.drivePdfFileId) params.set("pdfFileId", meeting.drivePdfFileId);
-      await fetch(`/api/drive/meetings?${params.toString()}`, {
-        method: "DELETE",
-      }).catch(() => {});
-    }
   };
 
   return (
     <div className="min-h-screen bg-[#0c0c0f]">
-      <Header config={config} onOpenSettings={() => setSettingsOpen(true)} />
+      <Header onOpenSettings={() => setSettingsOpen(true)} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {pipelineError && (
@@ -261,11 +207,7 @@ export function MissMinutesStudio() {
 
             {activeMeeting && (
               <>
-                <ExportShareBar
-                  meeting={activeMeeting}
-                  config={config}
-                  onMeetingSaved={handleMeetingSavedToDrive}
-                />
+                <ExportShareBar meeting={activeMeeting} />
                 <MinutesEditor
                   meeting={activeMeeting}
                   onChange={handleMeetingChange}
@@ -285,8 +227,6 @@ export function MissMinutesStudio() {
             <MeetingHistory
               meetings={meetings}
               activeId={activeMeeting?.id || null}
-              isLoadingDrive={isLoadingDrive}
-              isSignedIn={Boolean(session?.accessToken)}
               onSelect={(m) => {
                 setActiveMeeting(m);
                 setTitle(m.title);
@@ -299,7 +239,6 @@ export function MissMinutesStudio() {
                 );
               }}
               onDelete={handleDeleteMeeting}
-              onRefreshDrive={refreshDriveMeetings}
             />
           </div>
         </div>
@@ -309,7 +248,6 @@ export function MissMinutesStudio() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         config={config}
-        isDriveConnected={Boolean(session?.accessToken)}
         model={model}
         onModelChange={setModel}
         languageHint={languageHint}
